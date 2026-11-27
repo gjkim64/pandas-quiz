@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pandas Quiz 1 · Instructor</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <div class="bar-inner">
+    <a class="brand" href="index.html" style="color:inherit;text-decoration:none">Pandas Quiz 1<small>Instructor · results on this computer</small></a>
+  </div>
+</header>
+<main>
+  <section class="card hero" style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap">
+    <div>
+      <div class="meta">Submissions recorded on this computer</div>
+      <div class="display" id="count" style="font-size:48px">0</div>
+      <div class="meta" id="avg"></div>
+    </div>
+    <button class="primary" id="download">Download quiz1.csv</button>
+  </section>
+
+  <h1 class="section-title">Results</h1>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Name</th><th>ID</th><th>Email</th><th>Score</th><th>Ended</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table></div>
+
+  <h1 class="section-title">In progress</h1>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Name</th><th>ID</th><th>Time left</th></tr></thead>
+    <tbody id="live"></tbody>
+  </table></div>
+
+  <h1 class="section-title">New session</h1>
+  <div class="card">
+    <p style="margin-top:0">Results are stored in this browser on this computer. To start a new session, download <code>quiz1.csv</code> first, then clear the results. Clearing also re-allows every student ID.</p>
+    <button class="secondary" id="clear">Clear all results…</button>
+  </div>
+</main>
+
+<div class="modal hidden" id="confirm">
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <h2 id="confirm-title">Clear all results?</h2>
+    <p id="confirm-text"></p>
+    <div class="modal-actions">
+      <button class="secondary" id="confirm-no">Cancel</button>
+      <button class="primary" id="confirm-yes">Clear results</button>
+    </div>
+  </div>
+</div>
+
+<script src="questions.js"></script>
+<script src="js/quiz-core.js"></script>
+<script>
+"use strict";
+const Q = window.QUIZ_DATA, Core = window.QuizCore;
+const store = Core.makeStore(window.localStorage, Q.storage_key || "pandasQuiz1");
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $ = (s) => document.querySelector(s);
+
+function load() {
+  Core.finalizeIfExpired(store, Q, Date.now());   // record a quiz whose time ran out
+  const recs = Core.records(store);
+  $("#count").textContent = recs.length;
+  $("#avg").textContent = recs.length
+    ? `Average score ${(recs.reduce((a, r) => a + r.score, 0) / recs.length).toFixed(1)} / 100` : "";
+  $("#rows").innerHTML = recs.length
+    ? recs.map((r) => `<tr><td>${esc(r.name)}</td><td>${esc(r.id)}</td><td>${esc(r.email)}</td>
+        <td class="num">${r.score}</td><td class="meta">${r.endedBy === "time" ? "Time ran out" : "Done"}</td></tr>`).join("")
+    : `<tr><td colspan="5" class="meta">No submissions yet.</td></tr>`;
+  const cur = Core.current(store);
+  if (cur) {
+    const left = Math.max(0, Math.round((cur.deadline - Date.now()) / 1000));
+    $("#live").innerHTML = `<tr><td>${esc(cur.name)}</td><td>${esc(cur.id)}</td>
+      <td class="num">${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}</td></tr>`;
+  } else {
+    $("#live").innerHTML = `<tr><td colspan="3" class="meta">Nobody is taking the quiz.</td></tr>`;
+  }
+}
+
+$("#download").addEventListener("click", () => {
+  const blob = new Blob([Core.toCSV(Core.records(store))], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "quiz1.csv";
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+});
+
+$("#clear").addEventListener("click", () => {
+  const n = Core.records(store).length;
+  const cur = Core.current(store);
+  $("#confirm-text").textContent =
+    `This permanently deletes ${n} result${n === 1 ? "" : "s"} from this computer` +
+    (cur ? ` and ends ${cur.name}'s quiz in progress without recording it` : "") +
+    ". It cannot be undone. Download quiz1.csv first if you need it.";
+  $("#confirm").classList.remove("hidden");
+  $("#confirm-no").focus();
+});
+$("#confirm-no").addEventListener("click", () => $("#confirm").classList.add("hidden"));
+$("#confirm-yes").addEventListener("click", () => {
+  Core.clearAll(store);
+  $("#confirm").classList.add("hidden");
+  load();
+});
+
+// refresh when another tab records something, and every few seconds for the timer
+window.addEventListener("storage", load);
+load();
+setInterval(load, 2000);
+</script>
+</body>
+</html>

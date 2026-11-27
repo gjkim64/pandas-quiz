@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pandas Quiz 1 · Computer Programming 2</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <div class="bar-inner">
+    <span class="brand">Computer Programming 2<small>2026 · Assessment</small></span>
+  </div>
+</header>
+
+<main>
+  <div class="notice hidden" id="sample-banner">
+    <b>Sample questions</b>
+    These questions are for testing the system. They are not from the course materials and have not been approved.
+  </div>
+
+  <section class="card hero">
+    <div class="eyebrow">Computer Programming 2 (컴프2-2026)</div>
+    <h1 id="title" style="font-size:28px;margin-top:4px">Pandas Quiz 1</h1>
+    <p class="lead">A timed multiple-choice quiz on the Python pandas material from class.</p>
+    <div class="chips">
+      <span class="chip"><span id="n-questions">10</span> questions</span>
+      <span class="chip"><span id="n-minutes">20</span> minutes</span>
+      <span class="chip">One attempt</span>
+      <span class="chip">Scored out of 100</span>
+    </div>
+
+    <h2>How it works</h2>
+    <ol class="steps">
+      <li><span>Enter your name, student ID and email address, then press <b>Start</b>. The timer starts then.</span></li>
+      <li><span>Answer the questions. You can change an answer until the quiz ends. The timer keeps running even if you reload or close the page.</span></li>
+      <li><span>The quiz ends when you press <b>Done</b> or when time runs out. Unanswered questions count as wrong.</span></li>
+      <li><span>You then see your score, the correct answers and an explanation for each question.</span></li>
+    </ol>
+
+    <div class="entry-actions">
+      <a class="btn primary" id="go" href="quiz.html?new=1">Start the quiz</a>
+      <span class="meta" id="resume-note"></span>
+    </div>
+  </section>
+
+  <p class="instructor-link"><a href="admin.html">Instructor: results and quiz1.csv</a></p>
+</main>
+
+<script src="questions.js"></script>
+<script src="js/quiz-core.js"></script>
+<script>
+// Fill in the quiz facts, and offer "Resume" if a quiz is running on this computer.
+(function () {
+  const Q = window.QUIZ_DATA;
+  document.getElementById("title").textContent = Q.title;
+  document.getElementById("n-questions").textContent = Q.questions.length;
+  document.getElementById("n-minutes").textContent = Q.minutes;
+  if (Q.status !== "approved") document.getElementById("sample-banner").classList.remove("hidden");
+  let store;
+  try { store = QuizCore.makeStore(window.localStorage, Q.storage_key || "pandasQuiz1"); } catch (e) { return; }
+  QuizCore.finalizeIfExpired(store, Q, Date.now());
+  const cur = QuizCore.current(store);
+  if (cur) {
+    const go = document.getElementById("go");
+    go.textContent = "Resume the quiz";
+    go.href = "quiz.html";
+    document.getElementById("resume-note").textContent = `A quiz for ${cur.name} is in progress on this computer.`;
+  }
+})();
+</script>
+</body>
+</html>
